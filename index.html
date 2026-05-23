@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Grade Calculator</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-512.svg">
+  <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#F4622A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GradeCalc">
+  <style>
+    :root {
+      --orange:        #F4622A;
+      --orange-dark:   #D4501A;
+      --orange-bg:     #FFF3EE;
+      --orange-border: #FFD0B5;
+      --white:         #FFFFFF;
+      --gray-50:       #FAFAFA;
+      --gray-100:      #F5F5F5;
+      --gray-200:      #EEEEEE;
+      --gray-300:      #E0E0E0;
+      --gray-400:      #BDBDBD;
+      --gray-500:      #9E9E9E;
+      --gray-600:      #757575;
+      --gray-700:      #616161;
+      --gray-800:      #424242;
+      --gray-900:      #212121;
+      --font:    'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --radius:     12px;
+      --radius-sm:   8px;
+      --shadow:      0 2px 8px rgba(244,98,42,0.10);
+      --shadow-md:   0 4px 16px rgba(244,98,42,0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---- HEADER ---- */
+    header {
+      background: var(--orange);
+      color: var(--white);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(244,98,42,0.35);
+    }
+    .header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .btn-install-header {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: none;
+      font-family: var(--font);
+    }
+    .btn-install-header:hover { background: rgba(255,255,255,0.3); }
+    .btn-install-header.visible { display: block; }
+
+    /* ---- NAV ---- */
+    nav {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: sticky;
+      top: 56px;
+      z-index: 99;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      padding: 14px 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-500);
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .nav-tab:hover { color: var(--orange); }
+    .nav-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+    /* ---- LAYOUT ---- */
+    main { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ---- CARDS ---- */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--gray-500);
+      margin-bottom: 12px;
+    }
+
+    /* ---- STATS ---- */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--orange);
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .stat-label { font-size: 12px; color: var(--gray-500); font-weight: 500; }
+
+    /* ---- GRADE BADGE ---- */
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 6px;
+      border-radius: 22px;
+      font-weight: 700;
+      font-size: 14px;
+      background: var(--orange-bg);
+      color: var(--orange);
+      border: 2px solid var(--orange-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .grade-A    { background: #E8F5E9; color: #2E7D32; border-color: #A5D6A7; }
+    .grade-Bplus{ background: #E3F2FD; color: #1565C0; border-color: #90CAF9; }
+    .grade-B    { background: #E8EAF6; color: #283593; border-color: #9FA8DA; }
+    .grade-Cplus{ background: #FFF8E1; color: #F57F17; border-color: #FFE082; }
+    .grade-C    { background: #FFF3E0; color: #E65100; border-color: #FFCC80; }
+    .grade-Dplus{ background: #FCE4EC; color: #880E4F; border-color: #F48FB1; }
+    .grade-D    { background: #F3E5F5; color: #6A1B9A; border-color: #CE93D8; }
+    .grade-F    { background: #FFEBEE; color: #B71C1C; border-color: #EF9A9A; }
+    .grade-incomplete { background: var(--gray-100); color: var(--gray-500); border-color: var(--gray-300); }
+
+    /* ---- BUTTONS ---- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+      font-family: var(--font);
+    }
+    .btn-primary  { background: var(--orange); color: white; }
+    .btn-primary:hover { background: var(--orange-dark); }
+    .btn-secondary { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+    .btn-secondary:hover { background: var(--orange-border); }
+    .btn-ghost  { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-300); }
+    .btn-ghost:hover { background: var(--gray-100); }
+    .btn-danger { background: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; }
+    .btn-danger:hover { background: #FFCDD2; }
+    .btn-sm     { padding: 5px 10px; font-size: 12px; }
+
+    /* ---- FORMS ---- */
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--gray-700);
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: var(--font);
+      background: var(--white);
+      color: var(--gray-900);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(244,98,42,0.12); }
+
+    /* ---- COURSE TREE ---- */
+    .year-block {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .year-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--orange);
+      color: white;
+    }
+    .year-header-left { display: flex; align-items: center; gap: 10px; }
+    .year-title {
+      font-size: 16px;
+      font-weight: 600;
+      outline: none;
+      border-bottom: 1px dashed rgba(255,255,255,0.4);
+      min-width: 60px;
+    }
+    .year-header-right { display: flex; align-items: center; gap: 10px; }
+    .year-gpax-label { font-size: 13px; opacity: 0.9; }
+    .year-body { padding: 0 20px 20px; }
+
+    .semester-block {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      margin-top: 16px;
+      overflow: hidden;
+    }
+    .semester-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: var(--orange-bg);
+      border-bottom: 1px solid var(--orange-border);
+    }
+    .semester-header-left { display: flex; align-items: center; gap: 8px; }
+    .semester-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--orange-dark);
+      outline: none;
+      border-bottom: 1px dashed var(--orange-border);
+      min-width: 40px;
+    }
+    .semester-header-right { display: flex; align-items: center; gap: 10px; }
+    .semester-stats { font-size: 12px; color: var(--gray-500); }
+    .semester-body { padding: 12px 16px; }
+
+    .subject-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+      background: var(--gray-50);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      gap: 12px;
+    }
+    .subject-row:hover { border-color: var(--orange-border); background: var(--orange-bg); }
+    .subject-info { flex: 1; min-width: 0; }
+    .subject-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subject-meta { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+    .subject-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    /* ---- COLLAPSE BUTTON ---- */
+    .collapse-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      padding: 3px;
+      line-height: 1;
+      transition: transform 0.2s;
+      display: flex;
+      align-items: center;
+    }
+    .collapse-btn.collapsed { transform: rotate(-90deg); }
+    .collapse-btn-year  { color: rgba(255,255,255,0.75); }
+    .collapse-btn-sem   { color: var(--orange); }
+
+    /* ---- MODAL ---- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 620px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky;
+      top: 0;
+      background: var(--white);
+      z-index: 1;
+    }
+    .modal-title { font-size: 18px; font-weight: 600; }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--gray-100);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-600);
+      font-family: var(--font);
+    }
+    .modal-close:hover { background: var(--gray-200); }
+    .modal-body { padding: 24px; }
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--gray-200);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ---- SCORE SLOTS ---- */
+    .score-slot {
+      display: grid;
+      grid-template-columns: 1fr 72px 80px 80px 30px;
+      gap: 8px;
+      align-items: end;
+      padding: 10px 12px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+    }
+    .slot-col { display: flex; flex-direction: column; gap: 3px; }
+    .slot-col label { font-size: 11px; color: var(--gray-500); margin: 0; font-weight: 600; }
+    .slot-col input { margin: 0; padding: 6px 8px; font-size: 13px; }
+    .delete-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: #FFEBEE;
+      color: #C62828;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-family: var(--font);
+    }
+    .delete-btn:hover { background: #FFCDD2; }
+
+    /* ---- GRADE SCALE TABLE ---- */
+    .scale-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .scale-table th {
+      text-align: left;
+      padding: 6px 8px;
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--gray-600);
+    }
+    .scale-table td { padding: 4px 6px; border: 1px solid var(--gray-200); }
+    .scale-table td input { padding: 5px 8px; font-size: 13px; }
+
+    /* ---- CHART ---- */
+    .chart-wrap { width: 100%; overflow-x: auto; }
+    .chart-svg  { display: block; }
+    .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--gray-600); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot  { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ---- GOALS ---- */
+    .goal-subject-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      margin-bottom: 8px;
+    }
+    .req-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 2px 3px 2px 0;
+    }
+    .req-easy       { background: #E8F5E9; color: #2E7D32; }
+    .req-medium     { background: #FFF8E1; color: #F57F17; }
+    .req-hard       { background: #FCE4EC; color: #880E4F; }
+    .req-impossible { background: #FFEBEE; color: #B71C1C; }
+
+    /* ---- PROGRESS BAR ---- */
+    .progress-bar  { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+    .progress-fill { height: 100%; border-radius: 3px; background: var(--orange); transition: width 0.3s; }
+
+    /* ---- EMPTY STATE ---- */
+    .empty-state { text-align: center; padding: 48px 24px; color: var(--gray-400); }
+    .empty-title { font-size: 18px; font-weight: 600; color: var(--gray-600); margin-bottom: 8px; }
+    .empty-desc  { font-size: 14px; margin-bottom: 24px; }
+
+    /* ---- INSTALL GUIDE ---- */
+    .install-step { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--gray-100); }
+    .install-step:last-child { border-bottom: none; }
+    .step-num {
+      width: 26px; height: 26px;
+      background: var(--orange); color: white;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0;
+    }
+    .step-title { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+    .step-desc  { font-size: 13px; color: var(--gray-500); line-height: 1.5; }
+
+    /* ---- ICON UPLOAD ---- */
+    .icon-drop {
+      border: 2px dashed var(--gray-300);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .icon-drop:hover { border-color: var(--orange); background: var(--orange-bg); }
+    .icon-preview-box {
+      width: 64px; height: 64px;
+      border-radius: 14px;
+      margin: 0 auto 12px;
+      background: var(--orange);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 700; color: white;
+      overflow: hidden;
+    }
+
+    /* ---- MISC ---- */
+    .divider { height: 1px; background: var(--gray-200); margin: 16px 0; }
+    .section-title { font-size: 20px; font-weight: 700; color: var(--gray-900); margin-bottom: 16px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .tag-cr { background: var(--orange-bg); color: var(--orange); }
+    .warn-text { font-size: 12px; color: #C62828; margin-top: 5px; }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 600px) {
+      main { padding: 14px 12px; }
+      header { padding: 0 14px; }
+      .score-slot { grid-template-columns: 1fr 62px 68px 68px 28px; gap: 6px; }
+      .stat-value { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Grade Calculator</div>
+  <button class="btn-install-header" id="btn-install-hdr" onclick="installPWA()">Install App</button>
+</header>
+
+<nav>
+  <div class="nav-tab active" data-view="dashboard" onclick="navigate('dashboard')">Dashboard</div>
+  <div class="nav-tab" data-view="courses"   onclick="navigate('courses')">Courses</div>
+  <div class="nav-tab" data-view="goals"     onclick="navigate('goals')">Goals</div>
+  <div class="nav-tab" data-view="settings"  onclick="navigate('settings')">Settings</div>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="dash-gpax">-</div>
+        <div class="stat-label">Cumulative GPAX</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="dash-credits">0</div>
+        <div class="stat-label">Total Credits</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="dash-count">0</div>
+        <div class="stat-label">Completed Subjects</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">GPAX Trend by Semester</div>
+      <div class="chart-wrap">
+        <svg class="chart-svg" id="gpax-chart" height="180"></svg>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--orange)"></div>
+          <span>Semester GPAX</span>
+        </div>
+        <div class="legend-item">
+          <svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="#4FC3F7" stroke-width="2" stroke-dasharray="4,2"/></svg>
+          <span>Cumulative GPAX</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Grade Distribution</div>
+      <div id="grade-dist"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Recent Subjects</div>
+      <div id="recent-subs"></div>
+    </div>
+  </div>
+
+  <!-- COURSES -->
+  <div class="view" id="view-courses">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h1 class="section-title" style="margin:0">Courses</h1>
+      <button class="btn btn-primary" onclick="addYear()">+ Add Year</button>
+    </div>
+    <div id="year-list"></div>
+  </div>
+
+  <!-- GOALS -->
+  <div class="view" id="view-goals">
+    <h1 class="section-title">Smart Goals</h1>
+    <div class="card">
+      <div class="card-title">Target GPAX</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <input type="number" id="target-gpax" min="0" max="4" step="0.01"
+          placeholder="0.00 - 4.00"
+          oninput="onTargetInput()"
+          style="font-size:22px;font-weight:700;color:var(--orange);text-align:center;max-width:160px;">
+        <span style="color:var(--gray-500);font-size:14px;">/ 4.00</span>
+      </div>
+      <div id="goal-summary" style="margin-top:14px;"></div>
+    </div>
+    <div id="goals-breakdown"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="view-settings">
+    <h1 class="section-title">Settings</h1>
+
+    <div class="card">
+      <div class="card-title">App Icon</div>
+      <div class="icon-drop" onclick="document.getElementById('icon-input').click()">
+        <div class="icon-preview-box" id="icon-box">
+          <span id="icon-text">GC</span>
+          <img id="icon-img" src="" style="display:none;width:100%;height:100%;object-fit:cover;">
+        </div>
+        <div style="font-weight:500;color:var(--gray-700);margin-bottom:3px;">Click to upload icon</div>
+        <div style="font-size:12px;color:var(--gray-500);">PNG, JPG, SVG — recommended 512 x 512 px</div>
+      </div>
+      <input type="file" id="icon-input" accept="image/*" style="display:none" onchange="handleIconUpload(event)">
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('icon-input').click()">Choose File</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetIcon()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">PWA Installation Guide</div>
+      <div class="install-step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Open in a supported browser</div>
+          <div class="step-desc">Use Chrome (Android / Desktop) or Safari (iOS / macOS). Other browsers vary in PWA support.</div>
+        </div>
+      </div>
+      <div class="install-step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Trigger install</div>
+          <div class="step-desc">
+            <strong>Chrome Desktop / Android:</strong> Click the install icon in the address bar, or use the three-dot menu and select "Install app" / "Add to Home screen".<br>
+            <strong>Safari iOS:</strong> Tap the Share button, scroll down, tap "Add to Home Screen".<br>
+            <strong>Safari macOS:</strong> File menu &rarr; Add to Dock.
+          </div>
+        </div>
+      </div>
+      <div class="install-step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Confirm</div>
+          <div class="step-desc">Tap "Install" or "Add" in the prompt. The app appears on your home screen or desktop.</div>
+        </div>
+      </div>
+      <div class="install-step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Use offline</div>
+          <div class="step-desc">All data is stored locally. The app works fully offline after the first load.</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" id="btn-install-settings" style="display:none" onclick="installPWA()">Install Now</button>
+        <div id="install-status" style="font-size:13px;color:var(--gray-500);margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Data Management</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="exportData()">Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('import-input').click()">Import JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAll()">Clear All Data</button>
+      </div>
+      <input type="file" id="import-input" accept=".json" style="display:none" onchange="handleImport(event)">
+    </div>
+  </div>
+</main>
+
+<!-- SUBJECT MODAL -->
+<div class="modal-overlay" id="subject-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Subject</div>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSubject()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// CONSTANTS
+// ================================================================
+
+const STANDARD_SCALE = [
+  { grade:'A',  point:4.0, minPct:80 },
+  { grade:'B+', point:3.5, minPct:75 },
+  { grade:'B',  point:3.0, minPct:70 },
+  { grade:'C+', point:2.5, minPct:65 },
+  { grade:'C',  point:2.0, minPct:60 },
+  { grade:'D+', point:1.5, minPct:55 },
+  { grade:'D',  point:1.0, minPct:50 },
+  { grade:'F',  point:0.0, minPct: 0 },
+];
+
+const GRADE_COLORS = {
+  'A':'#2E7D32','B+':'#1565C0','B':'#283593',
+  'C+':'#F57F17','C':'#E65100','D+':'#880E4F','D':'#6A1B9A','F':'#B71C1C'
+};
+
+const SK = 'grade-calc-v2';
+
+// ================================================================
+// STATE
+// ================================================================
+
+let S = { years:[], settings:{ targetGPAX:null, customIcon:null } };
+let editRef = null;   // { yearId, semId, subjectId|null }
+let dip = null;       // deferred install prompt
+
+// ================================================================
+// PERSISTENCE
+// ================================================================
+
+function save() { localStorage.setItem(SK, JSON.stringify(S)); }
+
+function load() {
+  try {
+    const raw = localStorage.getItem(SK);
+    if (raw) {
+      const p = JSON.parse(raw);
+      S = p;
+      if (!S.settings) S.settings = {};
+    }
+  } catch(e) {}
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+
+function uid() { return Math.random().toString(36).slice(2,11); }
+
+function esc(s) {
+  return String(s||'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function debounce(fn, ms) {
+  let t; return (...a) => { clearTimeout(t); t = setTimeout(()=>fn(...a), ms); };
+}
+
+function findYear(id) { return S.years.find(y=>y.id===id); }
+function findSem(year, id) { return (year.semesters||[]).find(s=>s.id===id); }
+function findSub(sem, id)  { return (sem.subjects||[]).find(s=>s.id===id); }
+
+// ================================================================
+// GRADE CALCULATION
+// ================================================================
+
+function calcSubject(sub) {
+  const slots = sub.scoreSlots || [];
+  if (!slots.length) return { complete:false, grade:null, point:null, pct:null };
+
+  const totalW = slots.reduce((s,sl) => s + (+sl.weight||0), 0);
+  if (!totalW) return { complete:false, grade:null, point:null, pct:null };
+
+  let weightedPct = 0, filledW = 0, anyScore = false;
+  for (const sl of slots) {
+    const sc = parseFloat(sl.score);
+    const fm = parseFloat(sl.fullMark) || 100;
+    const w  = parseFloat(sl.weight)   || 0;
+    if (!isNaN(sc) && sl.score !== '') {
+      weightedPct += (sc / fm) * w;
+      filledW += w;
+      anyScore = true;
+    }
+  }
+  if (!anyScore) return { complete:false, grade:null, point:null, pct:null };
+
+  const complete = (filledW >= totalW - 0.001);
+  const finalPct = complete ? (weightedPct / totalW) * 100 : null;
+  const partialPct = !complete ? weightedPct : null;
+
+  if (!complete) {
+    return { complete:false, grade:null, point:null, pct:null, partialPct, filledW, totalW };
+  }
+
+  const scale = sub.useCustomScale && sub.customScale ? sub.customScale : STANDARD_SCALE;
+  const row = scale.find(r => finalPct >= r.minPct) || scale[scale.length-1];
+  return { complete:true, grade:row.grade, point:row.point, pct:finalPct };
+}
+
+function semGPAX(sem) {
+  let pts=0, cr=0;
+  for (const sub of sem.subjects||[]) {
+    const r = calcSubject(sub);
+    if (r.complete) { const c = +sub.credits||0; pts += r.point*c; cr += c; }
+  }
+  return cr>0 ? pts/cr : null;
+}
+
+function overallStats() {
+  let pts=0, cr=0, count=0;
+  for (const y of S.years) for (const s of y.semesters||[]) for (const sub of s.subjects||[]) {
+    const r = calcSubject(sub);
+    if (r.complete) { const c = +sub.credits||0; pts += r.point*c; cr += c; count++; }
+  }
+  return { gpax: cr>0 ? pts/cr : null, credits:cr, count };
+}
+
+function badgeClass(grade) {
+  if (!grade) return 'grade-incomplete';
+  return 'grade-' + grade.replace('+','plus');
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+
+function navigate(view) {
+  document.querySelectorAll('.nav-tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v =>
+    v.classList.toggle('active', v.id === 'view-' + view));
+  if (view === 'dashboard') renderDashboard();
+  if (view === 'goals')     renderGoals();
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+
+function renderDashboard() {
+  const { gpax, credits, count } = overallStats();
+  document.getElementById('dash-gpax').textContent    = gpax !== null ? gpax.toFixed(2) : '-';
+  document.getElementById('dash-credits').textContent = credits;
+  document.getElementById('dash-count').textContent   = count;
+  renderChart();
+  renderDist();
+  renderRecent();
+}
+
+function renderChart() {
+  const svg = document.getElementById('gpax-chart');
+  const W = Math.max(svg.parentElement.offsetWidth || 600, 300);
+  const H = 180;
+  const pad = { t:20, r:20, b:40, l:48 };
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+
+  const semData = [];
+  let cumPts=0, cumCr=0;
+  for (const y of S.years) {
+    for (const sem of y.semesters||[]) {
+      let sPts=0, sCr=0;
+      for (const sub of sem.subjects||[]) {
+        const r = calcSubject(sub);
+        if (r.complete) { const c=+sub.credits||0; sPts+=r.point*c; sCr+=c; }
+      }
+      cumPts += sPts; cumCr += sCr;
+      semData.push({
+        label: `${y.name.replace('Year ','Y')} S${sem.name.replace('Semester ','')}`,
+        sg: sCr>0 ? sPts/sCr : null,
+        cg: cumCr>0 ? cumPts/cumCr : null
+      });
+    }
+  }
+
+  if (!semData.length) {
+    svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="#BDBDBD"
+      font-size="13" font-family="sans-serif">No semester data yet</text>`;
+    return;
+  }
+
+  const cW = W - pad.l - pad.r;
+  const cH = H - pad.t - pad.b;
+  const n  = semData.length;
+  const xOf = i => pad.l + (n>1 ? i*(cW/(n-1)) : cW/2);
+  const yOf = v => pad.t + cH - (v/4)*cH;
+  const bW  = Math.min(28, (n>1 ? cW/(n-1) : cW)*0.5);
+
+  let html = '<g>';
+
+  // Grid
+  for (let g=0; g<=4; g++) {
+    const y = yOf(g);
+    html += `<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}"
+      stroke="#EEEEEE" stroke-width="1"/>`;
+    html += `<text x="${pad.l-6}" y="${y+4}" text-anchor="end" fill="#BDBDBD"
+      font-size="10" font-family="sans-serif">${g}</text>`;
+  }
+
+  // Cumulative line
+  const cumPairs = semData.map((d,i)=>d.cg!==null?`${xOf(i)},${yOf(d.cg)}`:null).filter(Boolean);
+  if (cumPairs.length > 1)
+    html += `<polyline points="${cumPairs.join(' ')}" fill="none" stroke="#4FC3F7"
+      stroke-width="2" stroke-dasharray="4,2"/>`;
+
+  // Bars + labels
+  semData.forEach((d,i) => {
+    const x = xOf(i);
+    if (d.sg !== null) {
+      const bH = (d.sg/4)*cH;
+      html += `<rect x="${x-bW/2}" y="${yOf(d.sg)}" width="${bW}" height="${bH}"
+        rx="3" fill="#F4622A" opacity="0.82"/>`;
+      html += `<text x="${x}" y="${yOf(d.sg)-4}" text-anchor="middle" fill="#F4622A"
+        font-size="9" font-weight="700" font-family="sans-serif">${d.sg.toFixed(2)}</text>`;
+    }
+    const lbl = d.label.length>9 ? d.label.slice(0,9)+'..' : d.label;
+    html += `<text x="${x}" y="${H-6}" text-anchor="middle" fill="#9E9E9E"
+      font-size="9" font-family="sans-serif">${lbl}</text>`;
+  });
+
+  // Cumulative dots
+  semData.forEach((d,i) => {
+    if (d.cg !== null)
+      html += `<circle cx="${xOf(i)}" cy="${yOf(d.cg)}" r="4"
+        fill="#4FC3F7" stroke="white" stroke-width="2"/>`;
+  });
+
+  html += '</g>';
+  svg.innerHTML = html;
+}
+
+function renderDist() {
+  const grades = ['A','B+','B','C+','C','D+','D','F'];
+  const cnt = {};
+  grades.forEach(g => cnt[g]=0);
+  let tot = 0;
+  for (const y of S.years) for (const s of y.semesters||[]) for (const sub of s.subjects||[]) {
+    const r = calcSubject(sub);
+    if (r.complete && cnt[r.grade]!==undefined) { cnt[r.grade]++; tot++; }
+  }
+  const el = document.getElementById('grade-dist');
+  if (!tot) { el.innerHTML='<div style="color:var(--gray-400);font-size:14px;padding:4px 0;">No completed subjects yet.</div>'; return; }
+  el.innerHTML = grades.map(g => {
+    if (!cnt[g]) return '';
+    const pct = (cnt[g]/tot)*100;
+    const col = GRADE_COLORS[g]||'var(--orange)';
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px;">
+        <span style="font-weight:700;color:${col}">${g}</span>
+        <span style="color:var(--gray-500)">${cnt[g]} subject${cnt[g]!==1?'s':''} &mdash; ${pct.toFixed(0)}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%;background:${col}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRecent() {
+  const all = [];
+  for (const y of S.years) for (const sem of y.semesters||[]) for (const sub of sem.subjects||[]) {
+    const r = calcSubject(sub);
+    if (r.complete) all.push({ sub, r, yn:y.name, sn:sem.name });
+  }
+  const recent = all.slice(-5).reverse();
+  const el = document.getElementById('recent-subs');
+  if (!recent.length) { el.innerHTML='<div style="color:var(--gray-400);font-size:14px;padding:4px 0;">No completed subjects yet.</div>'; return; }
+  el.innerHTML = recent.map(({sub,r,yn,sn}) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray-100);">
+      <div class="grade-badge ${badgeClass(r.grade)}">${esc(r.grade)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sub.name||'Unnamed')}</div>
+        <div style="font-size:12px;color:var(--gray-500);">${esc(yn)} &mdash; ${esc(sn)} | ${sub.credits||0} cr</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="font-size:14px;font-weight:700;color:var(--orange);">${r.point.toFixed(1)}</div>
+        <div style="font-size:11px;color:var(--gray-500);">${r.pct.toFixed(1)}%</div>
+      </div>
+    </div>`).join('');
+}
+
+// ================================================================
+// COURSES RENDER
+// ================================================================
+
+function renderCourses() {
+  const el = document.getElementById('year-list');
+  if (!S.years.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-title">No years added yet</div>
+      <div class="empty-desc">Start by adding your first academic year.</div>
+      <button class="btn btn-primary" onclick="addYear()">+ Add Year</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML = S.years.map(y => yearHTML(y)).join('');
+}
+
+function yearHTML(y) {
+  const sems = (y.semesters||[]);
+  const gpaxVals = sems.map(s=>semGPAX(s)).filter(v=>v!==null);
+  const yGPAX = gpaxVals.length ? (gpaxVals.reduce((a,b)=>a+b)/gpaxVals.length).toFixed(2) : null;
+  const cbClass = y.collapsed ? 'collapsed' : '';
+  const bodyStyle = y.collapsed ? 'display:none' : '';
+  const semHtml = sems.map(s => semHTML(s, y)).join('');
+  return `
+    <div class="year-block" id="year-${y.id}">
+      <div class="year-header">
+        <div class="year-header-left">
+          <button class="collapse-btn collapse-btn-year ${cbClass}"
+            onclick="toggleYear('${y.id}')">&#9660;</button>
+          <span class="year-title"
+            contenteditable="true"
+            onblur="renameYear('${y.id}',this.textContent)"
+            onclick="event.stopPropagation()"
+            spellcheck="false">${esc(y.name)}</span>
+        </div>
+        <div class="year-header-right">
+          ${yGPAX ? `<span class="year-gpax-label">GPAX ${yGPAX}</span>` : ''}
+          <button class="btn btn-sm"
+            style="background:rgba(255,255,255,0.2);color:white;border:none;"
+            onclick="deleteYear('${y.id}')">Remove</button>
+        </div>
+      </div>
+      <div class="year-body" style="${bodyStyle}">
+        ${semHtml}
+        <div style="margin-top:14px;">
+          <button class="btn btn-secondary btn-sm" onclick="addSemester('${y.id}')">+ Add Semester</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function semHTML(sem, y) {
+  const sg = semGPAX(sem);
+  let semCr = 0;
+  (sem.subjects||[]).forEach(sub => {
+    const r = calcSubject(sub); if (r.complete) semCr += +sub.credits||0;
+  });
+  const cbClass = sem.collapsed ? 'collapsed' : '';
+  const bodyStyle = sem.collapsed ? 'display:none' : '';
+  const subRows = (sem.subjects||[]).map(sub => subHTML(sub, y, sem)).join('');
+  const statsStr = sg !== null ? `GPAX ${sg.toFixed(2)} | ${semCr} cr` : `${semCr} cr`;
+  return `
+    <div class="semester-block" id="sem-${sem.id}">
+      <div class="semester-header">
+        <div class="semester-header-left">
+          <button class="collapse-btn collapse-btn-sem ${cbClass}"
+            onclick="toggleSem('${sem.id}')">&#9660;</button>
+          <span class="semester-title"
+            contenteditable="true"
+            onblur="renameSem('${sem.id}',this.textContent)"
+            onclick="event.stopPropagation()"
+            spellcheck="false">${esc(sem.name)}</span>
+        </div>
+        <div class="semester-header-right">
+          <span class="semester-stats">${statsStr}</span>
+          <button class="btn btn-danger btn-sm" onclick="deleteSem('${y.id}','${sem.id}')">Remove</button>
+        </div>
+      </div>
+      <div class="semester-body" style="${bodyStyle}">
+        ${subRows || '<div style="color:var(--gray-400);font-size:13px;padding:2px 0;">No subjects yet.</div>'}
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button class="btn btn-secondary btn-sm"
+            onclick="openAddSubject('${y.id}','${sem.id}')">+ Add Subject</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function subHTML(sub, y, sem) {
+  const r = calcSubject(sub);
+  const bc = r.complete ? badgeClass(r.grade) : 'grade-incomplete';
+  const gd = r.complete ? r.grade : (r.pct!==null||r.partialPct!==null?'...':'-');
+  let meta = '';
+  if (r.complete) meta = `${r.pct.toFixed(1)}% | ${r.point.toFixed(1)} pts`;
+  else if (r.partialPct!=null) meta = `In progress (${r.filledW||0}/${r.totalW||0} wt)`;
+  else meta = 'No scores entered';
+  return `
+    <div class="subject-row" onclick="openEditSubject('${y.id}','${sem.id}','${sub.id}')">
+      <div class="subject-info">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="subject-name">${esc(sub.name||'Unnamed Subject')}</span>
+          ${sub.credits ? `<span class="tag tag-cr">${sub.credits} cr</span>` : ''}
+        </div>
+        <div class="subject-meta">${meta}</div>
+      </div>
+      <div class="subject-right">
+        <div class="grade-badge ${bc}">${esc(gd)}</div>
+        <button class="btn btn-danger btn-sm"
+          onclick="event.stopPropagation();deleteSubject('${y.id}','${sem.id}','${sub.id}')"
+          style="padding:4px 8px;font-size:11px;">Remove</button>
+      </div>
+    </div>`;
+}
+
+// ================================================================
+// CRUD — YEAR / SEMESTER / SUBJECT
+// ================================================================
+
+function addYear() {
+  S.years.push({ id:uid(), name:`Year ${S.years.length+1}`, semesters:[], collapsed:false });
+  save(); renderCourses();
+}
+function deleteYear(id) {
+  if (!confirm('Remove this year and all its data?')) return;
+  S.years = S.years.filter(y=>y.id!==id); save(); renderCourses();
+}
+function renameYear(id, name) {
+  const y = findYear(id); if (y) { y.name = name.trim()||y.name; save(); }
+}
+function toggleYear(id) {
+  const y = findYear(id); if (!y) return;
+  y.collapsed = !y.collapsed; save(); renderCourses();
+}
+
+function addSemester(yid) {
+  const y = findYear(yid); if (!y) return;
+  if (!y.semesters) y.semesters = [];
+  y.semesters.push({ id:uid(), name:`Semester ${y.semesters.length+1}`, subjects:[], collapsed:false });
+  save(); renderCourses();
+}
+function deleteSem(yid, sid) {
+  if (!confirm('Remove this semester and all its subjects?')) return;
+  const y = findYear(yid); if (!y) return;
+  y.semesters = y.semesters.filter(s=>s.id!==sid); save(); renderCourses();
+}
+function renameSem(sid, name) {
+  for (const y of S.years) {
+    const s = findSem(y, sid); if (s) { s.name = name.trim()||s.name; save(); return; }
+  }
+}
+function toggleSem(sid) {
+  for (const y of S.years) {
+    const s = findSem(y, sid); if (!s) continue;
+    s.collapsed = !s.collapsed; save(); renderCourses(); return;
+  }
+}
+
+function deleteSubject(yid, sid, subid) {
+  if (!confirm('Remove this subject?')) return;
+  const y = findYear(yid); if (!y) return;
+  const s = findSem(y, sid); if (!s) return;
+  s.subjects = s.subjects.filter(sub=>sub.id!==subid); save(); renderCourses();
+}
+
+// ================================================================
+// SUBJECT MODAL
+// ================================================================
+
+function openAddSubject(yid, sid) {
+  editRef = { yearId:yid, semId:sid, subjectId:null };
+  renderModal(null);
+  document.getElementById('modal-title').textContent = 'Add Subject';
+  document.getElementById('subject-modal').classList.add('open');
+}
+
+function openEditSubject(yid, sid, subid) {
+  editRef = { yearId:yid, semId:sid, subjectId:subid };
+  const y = findYear(yid), s = findSem(y, sid), sub = findSub(s, subid);
+  renderModal(sub);
+  document.getElementById('modal-title').textContent = 'Edit Subject';
+  document.getElementById('subject-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('subject-modal').classList.remove('open');
+  editRef = null;
+}
+
+function renderModal(sub) {
+  const slots = sub?.scoreSlots || [
+    { id:uid(), name:'Midterm', weight:30, fullMark:30, score:'' },
+    { id:uid(), name:'Final',   weight:70, fullMark:70, score:'' },
+  ];
+  const useCustom = sub?.useCustomScale||false;
+  const scale = sub?.customScale ? JSON.parse(JSON.stringify(sub.customScale))
+                                 : JSON.parse(JSON.stringify(STANDARD_SCALE));
+
+  const slotRows = slots.map(sl => slotRowHTML(sl)).join('');
+  const scaleRows = scale.map((r,i) => scaleRowHTML(r,i)).join('');
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="form-group">
+      <label>Subject Name</label>
+      <input type="text" id="sub-name" value="${esc(sub?.name||'')}" placeholder="e.g. Mathematics I">
+    </div>
+    <div class="form-group">
+      <label>Credits</label>
+      <input type="number" id="sub-credits" value="${sub?.credits??3}" min="0" max="20" step="0.5"
+        style="max-width:120px;">
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="font-weight:600;font-size:14px;">Score Slots</div>
+      <button class="btn btn-secondary btn-sm" onclick="addSlot()">+ Add Slot</button>
+    </div>
+    <div style="font-size:12px;color:var(--gray-500);margin-bottom:10px;">
+      Weights should sum to 100. Score is computed proportionally from each slot.
+    </div>
+    <div id="slots-wrap">${slotRows}</div>
+    <div id="w-warn" class="warn-text" style="display:none;">
+      Weights do not sum to 100 &mdash; the grade may be inaccurate.
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="margin-bottom:12px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;">
+        <input type="checkbox" id="use-custom" ${useCustom?'checked':''} onchange="toggleScale()"
+          style="width:auto;accent-color:var(--orange);">
+        Use Custom Grade Scale
+      </label>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:3px;">
+        Override grade boundaries for this subject only.
+      </div>
+    </div>
+    <div id="custom-scale-wrap" style="${useCustom?'':'display:none;'}">
+      <table class="scale-table">
+        <thead><tr><th>Grade</th><th>Points</th><th>Min %</th></tr></thead>
+        <tbody id="scale-body">${scaleRows}</tbody>
+      </table>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn btn-ghost btn-sm" onclick="addScaleRow()">+ Row</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetScale()">Reset to Standard</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="background:var(--orange-bg);border-radius:var(--radius-sm);padding:16px;text-align:center;">
+      <div style="font-size:11px;color:var(--gray-500);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.7px;">Grade Preview</div>
+      <div id="prev-grade" style="font-size:30px;font-weight:700;color:var(--orange);">-</div>
+      <div id="prev-pct"   style="font-size:13px;color:var(--gray-600);"></div>
+    </div>`;
+
+  document.getElementById('modal-body').addEventListener('input', debounce(livePreview, 150));
+  checkWeightWarn();
+  livePreview();
+}
+
+function slotRowHTML(sl) {
+  return `<div class="score-slot" id="slot-${sl.id}">
+    <div class="slot-col">
+      <label>Name</label>
+      <input type="text" value="${esc(sl.name)}" data-sid="${sl.id}" data-f="name" placeholder="e.g. Midterm">
+    </div>
+    <div class="slot-col">
+      <label>Weight %</label>
+      <input type="number" value="${sl.weight}" min="0" max="100" data-sid="${sl.id}" data-f="weight">
+    </div>
+    <div class="slot-col">
+      <label>Full Mark</label>
+      <input type="number" value="${sl.fullMark}" min="1" data-sid="${sl.id}" data-f="fullMark">
+    </div>
+    <div class="slot-col">
+      <label>Score</label>
+      <input type="number" value="${sl.score}" min="0" data-sid="${sl.id}" data-f="score" placeholder="-">
+    </div>
+    <button class="delete-btn" onclick="removeSlot('${sl.id}')" title="Remove slot">&times;</button>
+  </div>`;
+}
+
+function scaleRowHTML(r, i) {
+  return `<tr>
+    <td><input type="text"   value="${esc(r.grade)}"   data-sf="grade"  data-si="${i}" style="width:60px;"></td>
+    <td><input type="number" value="${r.point}"  min="0" max="4" step="0.5" data-sf="point"  data-si="${i}" style="width:68px;"></td>
+    <td><input type="number" value="${r.minPct}" min="0" max="100" data-sf="minPct" data-si="${i}" style="width:68px;"></td>
+  </tr>`;
+}
+
+function addSlot() {
+  const id = uid();
+  const wrap = document.getElementById('slots-wrap');
+  const div = document.createElement('div');
+  div.innerHTML = slotRowHTML({ id, name:'', weight:'', fullMark:100, score:'' });
+  wrap.appendChild(div.firstElementChild);
+  div.firstElementChild.querySelector('[data-f="name"]')?.focus();
+  checkWeightWarn();
+}
+
+function removeSlot(id) {
+  document.getElementById('slot-'+id)?.remove();
+  checkWeightWarn(); livePreview();
+}
+
+function toggleScale() {
+  const on = document.getElementById('use-custom').checked;
+  document.getElementById('custom-scale-wrap').style.display = on ? '' : 'none';
+  livePreview();
+}
+
+function addScaleRow() {
+  const tbody = document.getElementById('scale-body');
+  const i = tbody.rows.length;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text"   value="" data-sf="grade"  data-si="${i}" style="width:60px;"></td>
+    <td><input type="number" value="" data-sf="point"  data-si="${i}" style="width:68px;"></td>
+    <td><input type="number" value="" data-sf="minPct" data-si="${i}" style="width:68px;"></td>`;
+  tbody.appendChild(tr);
+}
+
+function resetScale() {
+  document.getElementById('scale-body').innerHTML =
+    STANDARD_SCALE.map((r,i) => scaleRowHTML(r,i)).join('');
+}
+
+function collectSlots() {
+  const wrap = document.getElementById('slots-wrap');
+  if (!wrap) return [];
+  const map = {};
+  wrap.querySelectorAll('[data-sid]').forEach(inp => {
+    const sid = inp.dataset.sid, f = inp.dataset.f;
+    if (!map[sid]) map[sid] = { id:sid };
+    map[sid][f] = inp.value;
+  });
+  return [...wrap.querySelectorAll('.score-slot')]
+    .map(el => map[el.id.replace('slot-','')]).filter(Boolean);
+}
+
+function collectScale() {
+  const tbody = document.getElementById('scale-body');
+  if (!tbody) return STANDARD_SCALE;
+  return [...tbody.rows].map(tr => {
+    const [g,p,m] = tr.querySelectorAll('input');
+    return { grade:g.value.trim(), point:parseFloat(p.value)||0, minPct:parseFloat(m.value)||0 };
+  }).sort((a,b)=>b.minPct-a.minPct);
+}
+
+function checkWeightWarn() {
+  const slots = collectSlots();
+  const tot = slots.reduce((s,sl) => s+(+sl.weight||0), 0);
+  const w = document.getElementById('w-warn');
+  if (w) w.style.display = (Math.abs(tot-100)>0.5 && tot>0) ? '' : 'none';
+}
+
+function livePreview() {
+  const slots = collectSlots();
+  const useC  = document.getElementById('use-custom')?.checked;
+  const scale = useC ? collectScale() : STANDARD_SCALE;
+  const r = calcSubject({ scoreSlots:slots, useCustomScale:useC, customScale:scale });
+  const ge = document.getElementById('prev-grade');
+  const pe = document.getElementById('prev-pct');
+  if (!ge) return;
+  if (r.complete) {
+    ge.textContent = r.grade;
+    ge.style.color = GRADE_COLORS[r.grade]||'var(--orange)';
+    pe.textContent = `${r.pct.toFixed(2)}% | ${r.point.toFixed(1)} grade points`;
+  } else if (r.partialPct!=null) {
+    ge.textContent = '...'; ge.style.color = 'var(--gray-400)';
+    pe.textContent = 'Score incomplete';
+  } else {
+    ge.textContent = '-'; ge.style.color = 'var(--gray-400)';
+    pe.textContent = 'No scores entered';
+  }
+  checkWeightWarn();
+}
+
+function saveSubject() {
+  if (!editRef) return;
+  const name    = document.getElementById('sub-name')?.value.trim() || 'Unnamed';
+  const credits = parseFloat(document.getElementById('sub-credits')?.value) || 3;
+  const slots   = collectSlots();
+  const useC    = document.getElementById('use-custom')?.checked || false;
+  const scale   = collectScale();
+
+  const y = findYear(editRef.yearId); if (!y) return;
+  const s = findSem(y, editRef.semId); if (!s) return;
+  if (!s.subjects) s.subjects = [];
+
+  if (editRef.subjectId) {
+    const sub = findSub(s, editRef.subjectId);
+    if (sub) Object.assign(sub, { name, credits, scoreSlots:slots, useCustomScale:useC, customScale:scale });
+  } else {
+    s.subjects.push({ id:uid(), name, credits, scoreSlots:slots, useCustomScale:useC, customScale:scale });
+  }
+
+  save(); closeModal(); renderCourses();
+}
+
+// ================================================================
+// GOALS
+// ================================================================
+
+function onTargetInput() {
+  const v = parseFloat(document.getElementById('target-gpax').value);
+  S.settings.targetGPAX = isNaN(v) ? null : v;
+  save(); renderGoals();
+}
+
+function renderGoals() {
+  const targetEl = document.getElementById('target-gpax');
+  const target   = parseFloat(targetEl?.value);
+  const { gpax: curGPAX, credits: curCr } = overallStats();
+
+  const sumEl = document.getElementById('goal-summary');
+  const brkEl = document.getElementById('goals-breakdown');
+
+  if (isNaN(target)||target<=0) {
+    sumEl.innerHTML = '<div style="color:var(--gray-500);font-size:13px;">Enter a target GPAX to see requirements.</div>';
+    brkEl.innerHTML = ''; return;
+  }
+  if (target > 4.0) {
+    sumEl.innerHTML = '<div style="color:#C62828;font-size:13px;">GPAX cannot exceed 4.00.</div>';
+    brkEl.innerHTML = ''; return;
+  }
+
+  const diff = curGPAX !== null ? target - curGPAX : null;
+  sumEl.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;">
+      <div style="text-align:center;">
+        <div style="font-size:26px;font-weight:700;color:var(--orange);">${curGPAX!==null?curGPAX.toFixed(2):'-'}</div>
+        <div style="font-size:12px;color:var(--gray-500);">Current GPAX</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:26px;font-weight:700;color:#2E7D32;">${target.toFixed(2)}</div>
+        <div style="font-size:12px;color:var(--gray-500);">Target GPAX</div>
+      </div>
+      ${diff!==null?`
+      <div style="text-align:center;">
+        <div style="font-size:26px;font-weight:700;color:${diff>0?'#C62828':'#2E7D32'};">${Math.abs(diff).toFixed(2)}</div>
+        <div style="font-size:12px;color:var(--gray-500);">${diff>0?'Need to improve by':'Ahead by'}</div>
+      </div>`:''}
+    </div>`;
+
+  // Collect incomplete subjects
+  const pending = [];
+  for (const y of S.years) for (const sem of y.semesters||[]) for (const sub of sem.subjects||[]) {
+    const r = calcSubject(sub); if (!r.complete) pending.push({ sub, r, y, sem });
+  }
+
+  if (!pending.length) {
+    brkEl.innerHTML = `<div class="card" style="text-align:center;color:var(--gray-500);">
+      <div style="font-size:15px;font-weight:600;color:var(--gray-700);margin-bottom:6px;">All subjects are completed.</div>
+      <div style="font-size:13px;">Add subjects with pending scores to see grade requirements.</div>
+    </div>`; return;
+  }
+
+  // Compute needed avg point for pending subjects
+  let curPts=0;
+  for (const y of S.years) for (const s of y.semesters||[]) for (const sub of s.subjects||[]) {
+    const r=calcSubject(sub); if (r.complete) { curPts += r.point*(+sub.credits||0); }
+  }
+  const futCr  = pending.reduce((s,p) => s+(+p.sub.credits||0), 0);
+  const needed  = futCr>0 ? (target*(curCr+futCr)-curPts)/futCr : null;
+
+  brkEl.innerHTML = `
+    <div class="card">
+      <div class="card-title">Requirements for Pending Subjects</div>
+      ${needed!==null ? `
+        <div style="margin-bottom:14px;padding:12px;background:var(--orange-bg);border-radius:var(--radius-sm);font-size:13px;">
+          To reach GPAX <strong>${target.toFixed(2)}</strong>, you need an average of
+          <strong style="color:var(--orange);">${Math.max(0,needed).toFixed(2)} grade points</strong>
+          across <strong>${pending.length}</strong> remaining subject${pending.length!==1?'s':''} (${futCr} cr).
+          ${needed>4?'<br><strong style="color:#C62828;">Target is not achievable with remaining subjects.</strong>':''}
+          ${needed<=0?'<br><strong style="color:#2E7D32;">Target is already secured!</strong>':''}
+        </div>` : ''}
+      ${pending.map(({sub,y,sem}) => {
+        const slots   = sub.scoreSlots||[];
+        const totalW  = slots.reduce((s,sl)=>s+(+sl.weight||0),0);
+        let doneW=0, doneWPct=0;
+        const pendSlots=[], doneSlots=[];
+        for (const sl of slots) {
+          if (sl.score!==''&&sl.score!==null&&sl.score!==undefined) {
+            const sc=parseFloat(sl.score), fm=parseFloat(sl.fullMark)||100, w=+sl.weight||0;
+            doneW += w; if (!isNaN(sc)) doneWPct += (sc/fm)*w;
+            doneSlots.push(sl);
+          } else { pendSlots.push(sl); }
+        }
+        const pendW = pendSlots.reduce((s,sl)=>s+(+sl.weight||0),0);
+        const reqBadges = STANDARD_SCALE.slice(0,-1).map(row => {
+          const needTotal = row.minPct*(totalW/100);
+          const needPend  = needTotal - doneWPct;
+          if (pendW<=0) return '';
+          const needPct = (needPend/pendW)*100;
+          const cls = needPct>100?'req-impossible':needPct>85?'req-hard':needPct>65?'req-medium':'req-easy';
+          const lbl = needPct>100
+            ? `${row.grade}: Not achievable`
+            : `${row.grade}: Need ${needPct.toFixed(1)}%`;
+          return `<span class="req-badge ${cls}">${lbl}</span>`;
+        }).join('');
+        return `
+          <div class="goal-subject-row">
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:500;font-size:14px;margin-bottom:2px;">${esc(sub.name||'Unnamed')}</div>
+              <div style="font-size:12px;color:var(--gray-500);margin-bottom:6px;">
+                ${esc(y.name)} &mdash; ${esc(sem.name)} | ${sub.credits||0} cr
+              </div>
+              ${pendSlots.length?`<div style="font-size:12px;color:var(--gray-600);margin-bottom:6px;">
+                Pending slots: ${pendSlots.map(sl=>`<strong>${esc(sl.name||'?')}</strong> (${sl.weight||0}% wt)`).join(', ')}
+              </div>`:''}
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                ${reqBadges||'<span style="font-size:12px;color:var(--gray-400);">No pending slots.</span>'}
+              </div>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ================================================================
+// PWA
+// ================================================================
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); dip = e;
+  document.getElementById('btn-install-hdr').classList.add('visible');
+  const sb = document.getElementById('btn-install-settings');
+  if (sb) sb.style.display = '';
+  const st = document.getElementById('install-status');
+  if (st) st.textContent = 'Click "Install Now" to add the app to your device.';
+});
+
+window.addEventListener('appinstalled', () => {
+  dip = null;
+  document.getElementById('btn-install-hdr').classList.remove('visible');
+  const st = document.getElementById('install-status');
+  if (st) st.textContent = 'App installed successfully!';
+});
+
+function installPWA() {
+  if (dip) {
+    dip.prompt();
+    dip.userChoice.then(c => { if (c.outcome==='accepted') dip=null; });
+  } else { navigate('settings'); }
+}
+
+// ================================================================
+// ICON UPLOAD
+// ================================================================
+
+function handleIconUpload(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const url = ev.target.result;
+    S.settings.customIcon = url; save();
+    applyIcon(url); updateManifestIcons(url);
+  };
+  reader.readAsDataURL(f);
+}
+
+function applyIcon(url) {
+  const img = document.getElementById('icon-img');
+  const txt = document.getElementById('icon-text');
+  if (img && txt) { img.src=url; img.style.display='block'; txt.style.display='none'; }
+  let al = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!al) { al=document.createElement('link'); al.rel='apple-touch-icon'; document.head.appendChild(al); }
+  al.href = url;
+  let fv = document.querySelector('link[rel="icon"]');
+  if (!fv) { fv=document.createElement('link'); fv.rel='icon'; document.head.appendChild(fv); }
+  fv.href = url;
+}
+
+function updateManifestIcons(url) {
+  const ml = document.querySelector('link[rel="manifest"]');
+  if (!ml) return;
+  const m = {
+    name:'Grade Calculator', short_name:'GradeCalc',
+    start_url:'./', display:'standalone',
+    background_color:'#FFFFFF', theme_color:'#F4622A',
+    icons:[
+      { src:url, sizes:'192x192', type:'image/png', purpose:'any maskable' },
+      { src:url, sizes:'512x512', type:'image/png', purpose:'any maskable' }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(m)], { type:'application/json' });
+  ml.href = URL.createObjectURL(blob);
+}
+
+function resetIcon() {
+  S.settings.customIcon = null; save();
+  const img = document.getElementById('icon-img');
+  const txt = document.getElementById('icon-text');
+  if (img && txt) { img.src=''; img.style.display='none'; txt.style.display=''; }
+}
+
+// ================================================================
+// DATA MANAGEMENT
+// ================================================================
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `grade-calc-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function handleImport(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const p = JSON.parse(ev.target.result);
+      if (!Array.isArray(p.years)) { alert('Invalid data file.'); return; }
+      if (!confirm('This replaces all current data. Continue?')) return;
+      S = p; save(); renderCourses(); renderDashboard();
+      const el = document.getElementById('target-gpax');
+      if (el && S.settings?.targetGPAX!=null) el.value = S.settings.targetGPAX;
+      alert('Data imported.');
+    } catch(err) { alert('Parse error: ' + err.message); }
+  };
+  reader.readAsText(f);
+}
+
+function clearAll() {
+  if (!confirm('Clear ALL data permanently? This cannot be undone.')) return;
+  S = { years:[], settings:{ targetGPAX:null, customIcon:null } };
+  localStorage.removeItem(SK);
+  renderCourses(); renderDashboard();
+  const el = document.getElementById('target-gpax'); if (el) el.value='';
+}
+
+// ================================================================
+// SERVICE WORKER
+// ================================================================
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () =>
+    navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+// ================================================================
+// INIT
+// ================================================================
+
+function init() {
+  load();
+  renderCourses();
+  renderDashboard();
+
+  if (S.settings?.customIcon) applyIcon(S.settings.customIcon);
+
+  if (S.settings?.targetGPAX != null) {
+    const el = document.getElementById('target-gpax');
+    if (el) el.value = S.settings.targetGPAX;
+  }
+
+  const st = document.getElementById('install-status');
+  if (st) {
+    st.textContent = window.matchMedia('(display-mode:standalone)').matches
+      ? 'App is installed and running standalone.'
+      : 'Running in browser. Follow the steps above to install.';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
